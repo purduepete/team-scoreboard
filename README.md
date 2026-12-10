@@ -50,7 +50,7 @@ The server validates team IDs against ESPN's college directories. Directory requ
 
 ## Status
 
-Deployed on jimbrownhome1 through the solution-deploy framework: https://team-scoreboard.jimlertech.com/ behind Cloudflare Access, with a Tailscale fallback on port 8801. Favorites live in the `team_scoreboard` PostgreSQL database. iPhone and iPad layout checked on device 10/24/2026.
+Deployed on jimbrownhome1 through the solution-deploy framework: https://team-scoreboard.headlonglabs.com/ behind Cloudflare Access, with a Tailscale fallback on port 8801. Favorites live in the `team_scoreboard` PostgreSQL database. iPhone and iPad layout checked on device 10/24/2026.
 
 ## Data and coverage
 
@@ -82,7 +82,7 @@ Purdue's Big Ten games arrive from both the Purdue schedule and the Big Ten scor
 
 `GET /calendar/<CALENDAR_TOKEN>.ics` serves an iCalendar subscription for all favorites with ESPN coverage, including Purdue volleyball and every covered program in Purdue All Varsity: the last 30 days and the rest of the season, one event per game with a stable `UID`, finals titled with the score, and `REFRESH-INTERVAL` of 1 hour. Team seasons are cached 6 hours. If any team's schedule has never loaded, the feed answers 503 with `Retry-After: 900` so a calendar keeps its events instead of receiving an empty feed.
 
-Cloudflare Access bypasses only `team-scoreboard.jimlertech.com/calendar/*` (an Everyone bypass app made by `Set-CloudflareHostnames.ps1 -PublishTeamScoreboardCalendar`), so calendar apps can fetch it. The token is the protection: `CALENDAR_TOKEN` in the host `shared\secrets\app.env` is 32 random bytes in base64url, compared in constant time. A wrong token, or a missing or shorter than 32 character token, returns 404. The page heading shows a Calendar menu with Download, Copy link and Subscribe (`webcal://`) only when the feed is configured; `/api/calendar` stays behind Access. `CALENDAR_ORIGIN` overrides the public origin in that link.
+Cloudflare Access bypasses only `team-scoreboard.headlonglabs.com/calendar/*` (an Everyone bypass app made by `Set-CloudflareHostnames.ps1 -PublishTeamScoreboardCalendar`), so calendar apps can fetch it. The token is the protection: `CALENDAR_TOKEN` in the host `shared\secrets\app.env` is 32 random bytes in base64url, compared in constant time. A wrong token, or a missing or shorter than 32 character token, returns 404. The page heading shows a Calendar menu with Download, Copy link and Subscribe (`webcal://`) only when the feed is configured; `/api/calendar` stays behind Access. `CALENDAR_ORIGIN` overrides the public origin in that link.
 
 To rotate the token, replace `CALENDAR_TOKEN` in `app.env`, restart the app, and subscribe again with the new link; the old link then returns 404.
 
@@ -125,7 +125,7 @@ Browser tests use installed Microsoft Edge. Test data is explicitly synthetic an
 
 Production runs on jimbrownhome1 through the solution-deploy controller:
 
-- Hostname: `https://team-scoreboard.jimlertech.com/`, behind Cloudflare Access with no write-API bypass
+- Hostname: `https://team-scoreboard.headlonglabs.com/`, behind Cloudflare Access with no write-API bypass
 - Tailscale: `https://jimbrownhome1.tail8ad282.ts.net:8801/`
 - Database: `team_scoreboard` on `jimbrownhome1:5432`, `public` schema, separate owner, migration and runtime roles
 - Startup task: `\JimlerTech\SolutionDeploy-team-scoreboard`, limited account at system startup

@@ -215,7 +215,7 @@ describe('ICS output', () => {
         expect(text.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true);
         expect(text.endsWith('END:VCALENDAR\r\n')).toBe(true);
         expect(text).not.toMatch(/[^\r]\n/);
-        expect(text).toContain('UID:401@team-scoreboard.jimlertech.com');
+        expect(text).toContain('UID:401@team-scoreboard.headlonglabs.com');
         expect(text).toContain('DTSTART:20261025T170000Z\r\nDTEND:20261025T203000Z');
         expect(text).toContain('LOCATION:TV: FOX');
         expect(text).toContain('DTSTART;VALUE=DATE:20261101\r\nDTEND;VALUE=DATE:20261102');
@@ -275,7 +275,7 @@ describe('calendar route', () => {
                 feeds: new FeedCache(),
                 sports,
                 allowedOrigins: [origin],
-                calendar: { token, origin: 'https://team-scoreboard.jimlertech.com' },
+                calendar: { token, origin: 'https://team-scoreboard.headlonglabs.com' },
             })
         );
     });
@@ -301,6 +301,6 @@ describe('calendar route', () => {
     });
     it('gives the signed-in page the public link', async () => {
         const body = (await (await fetch(`${origin}/api/calendar`)).json()) as { url: string };
-        expect(body.url).toBe(`https://team-scoreboard.jimlertech.com/calendar/${token}.ics`);
+        expect(body.url).toBe(`https://team-scoreboard.headlonglabs.com/calendar/${token}.ics`);
     });
 });

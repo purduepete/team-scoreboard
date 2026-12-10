@@ -1,6 +1,6 @@
 import type { Game } from '../shared/contracts.js';
 
-const uidDomain = 'team-scoreboard.jimlertech.com';
+const uidDomain = 'team-scoreboard.headlonglabs.com';
 const durationMinutes: Record<string, number> = { Football: 210, Basketball: 150, Baseball: 180 };
 
 // RFC 5545 TEXT escaping: backslash, semicolon, comma and line breaks.

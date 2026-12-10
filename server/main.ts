@@ -36,7 +36,7 @@ const csp = [
     "object-src 'none'",
     "base-uri 'self'",
     // Site Dock embeds this app from both of its access paths.
-    "frame-ancestors 'self' https://site-dock.jimlertech.com https://jimbrownhome1.tail8ad282.ts.net:8790",
+    "frame-ancestors 'self' https://site-dock.headlonglabs.com https://jimbrownhome1.tail8ad282.ts.net:8790",
 ].join('; ');
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, max: 4 });
 pool.on('error', (error) => console.error('Idle PostgreSQL connection error:', error.message));
@@ -54,7 +54,7 @@ const app = createApp({
         ? {
               calendar: {
                   token: process.env.CALENDAR_TOKEN,
-                  origin: process.env.CALENDAR_ORIGIN ?? 'https://team-scoreboard.jimlertech.com',
+                  origin: process.env.CALENDAR_ORIGIN ?? 'https://team-scoreboard.headlonglabs.com',
               },
           }
         : {}),

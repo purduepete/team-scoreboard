@@ -2375,7 +2375,7 @@ test('calendar menu appears only when the feed is configured', async ({ page }) 
     await expect(page.getByRole('button', { name: 'Edit favorites' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Calendar' })).toHaveCount(0);
 
-    calendarUrl = `https://team-scoreboard.jimlertech.com/calendar/${'t'.repeat(43)}.ics`;
+    calendarUrl = `https://team-scoreboard.headlonglabs.com/calendar/${'t'.repeat(43)}.ics`;
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.reload();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
