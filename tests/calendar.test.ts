@@ -215,7 +215,7 @@ describe('ICS output', () => {
         expect(text.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true);
         expect(text.endsWith('END:VCALENDAR\r\n')).toBe(true);
         expect(text).not.toMatch(/[^\r]\n/);
-        expect(text).toContain('UID:401@team-scoreboard.headlonglabs.com');
+        expect(text).toContain('UID:401@team-scoreboard.jimlertech.com');
         expect(text).toContain('DTSTART:20261025T170000Z\r\nDTEND:20261025T203000Z');
         expect(text).toContain('LOCATION:TV: FOX');
         expect(text).toContain('DTSTART;VALUE=DATE:20261101\r\nDTEND;VALUE=DATE:20261102');

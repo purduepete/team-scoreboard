@@ -1,6 +1,7 @@
 import type { Game } from '../shared/contracts.js';
 
-const uidDomain = 'team-scoreboard.headlonglabs.com';
+// Keep the original UID namespace so subscribed calendars keep event identities across the domain move.
+const uidDomain = 'team-scoreboard.jimlertech.com';
 const durationMinutes: Record<string, number> = { Football: 210, Basketball: 150, Baseball: 180 };
 
 // RFC 5545 TEXT escaping: backslash, semicolon, comma and line breaks.
