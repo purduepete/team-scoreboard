@@ -128,7 +128,7 @@ Production runs on jimbrownhome1 through the solution-deploy controller:
 - Hostname: `https://team-scoreboard.headlonglabs.com/`, behind Cloudflare Access with no write-API bypass
 - Tailscale: `https://jimbrownhome1.tail8ad282.ts.net:8801/`
 - Database: `team_scoreboard` on `jimbrownhome1:5432`, `public` schema, separate owner, migration and runtime roles
-- Startup task: `\JimlerTech\SolutionDeploy-team-scoreboard`, limited account at system startup
+- Startup task: `\HeadlongLabs\SolutionDeploy-team-scoreboard`, limited account at system startup
 - Manifest: `deploy\application.json`
 
 The app listens only on loopback. Mutations require an allowed Origin and JSON content type and validate IDs against the catalog.
