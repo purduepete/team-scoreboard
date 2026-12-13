@@ -1,7 +1,6 @@
 import type { Game } from '../shared/contracts.js';
 
-// Keep the original UID namespace so subscribed calendars keep event identities across the domain move.
-const uidDomain = 'team-scoreboard.jimlertech.com';
+const uidDomain = 'team-scoreboard.headlonglabs.com';
 const durationMinutes: Record<string, number> = { Football: 210, Basketball: 150, Baseball: 180 };
 
 // RFC 5545 TEXT escaping: backslash, semicolon, comma and line breaks.
@@ -89,7 +88,7 @@ export function buildCalendar(games: Game[], now: number): string {
     const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//JimlerTech//Team Scoreboard//EN',
+        'PRODID:-//HeadlongLabs//Team Scoreboard//EN',
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
         'X-WR-CALNAME:Team Scoreboard',
