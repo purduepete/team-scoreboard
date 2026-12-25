@@ -36,8 +36,7 @@ const csp = [
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    // Site Dock embeds this app from both of its access paths.
-    "frame-ancestors 'self' https://site-dock.headlonglabs.com https://jimbrownhome1.tail8ad282.ts.net:8790",
+    "frame-ancestors 'self'",
 ].join('; ');
 // Fails startup unless the file exists, uses WAL and has a supported schema version.
 const store = new SqliteFavorites(process.env.SQLITE_PATH);
