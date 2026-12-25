@@ -57,6 +57,19 @@ describe('SqliteFavorites', () => {
         }
     });
 
+    it('exports an explicit array in app order, including an empty one', () => {
+        const dir = fresh();
+        tool('create', join(dir, 'empty.db'));
+        expect(tool('export', join(dir, 'empty.db'))).toEqual([]);
+        const rows = [
+            { team_id: 'nba-29', added_at: '2026-10-02T00:00:00.000Z' },
+            { team_id: '134873', added_at: '2026-10-01T00:00:00.000Z' },
+        ];
+        writeFileSync(join(dir, 'favorites.json'), JSON.stringify(rows));
+        tool('create', join(dir, 'app.db'), join(dir, 'favorites.json'));
+        expect(tool('export', join(dir, 'app.db'))).toEqual([rows[1], rows[0]]);
+    });
+
     it('refuses a missing file, a non-WAL file and an unsupported schema', () => {
         const dir = fresh();
         expect(() => new SqliteFavorites(join(dir, 'missing.db'))).toThrow(/does not exist/);

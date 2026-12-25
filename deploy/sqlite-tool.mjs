@@ -5,6 +5,7 @@
 // Commands:
 //   node deploy/sqlite-tool.mjs create <new.db> [favorites.json]   new WAL database with schema v1 and optional rows
 //   node deploy/sqlite-tool.mjs digest <file.db|favorites.json>     row count and SHA-256 of the ordered rows
+//   node deploy/sqlite-tool.mjs export <file.db>                     integrity-checked JSON array in app order (rollback)
 /* global process, console */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -69,7 +70,24 @@ if (command === 'create' && file) {
     console.log(JSON.stringify({ created: file, ...digest(readRows(file)) }));
 } else if (command === 'digest' && file) {
     console.log(JSON.stringify(digest(readRows(file))));
+} else if (command === 'export' && file && !file.endsWith('.json')) {
+    // Rollback export: integrity-checked, WAL-aware read, always an explicit JSON array in app order ([] when empty).
+    if (!existsSync(file)) throw new Error(`${file} does not exist.`);
+    const db = new DatabaseSync(file, { readOnly: true });
+    let rows;
+    try {
+        const check = db.prepare('PRAGMA integrity_check').get().integrity_check;
+        if (check !== 'ok') throw new Error(`integrity_check: ${check}`);
+        rows = db.prepare('SELECT team_id, added_at FROM favorites ORDER BY added_at, team_id').all();
+    } finally {
+        db.close();
+    }
+    for (const row of rows)
+        if (!stampPattern.test(row.added_at)) throw new Error(`Invalid added_at: ${JSON.stringify(row)}`);
+    console.log(JSON.stringify(rows.map(({ team_id, added_at }) => ({ team_id, added_at }))));
 } else {
-    console.error('Usage: sqlite-tool.mjs create <new.db> [favorites.json] | digest <file.db|favorites.json>');
+    console.error(
+        'Usage: sqlite-tool.mjs create <new.db> [favorites.json] | digest <file.db|favorites.json> | export <file.db>'
+    );
     process.exit(2);
 }
