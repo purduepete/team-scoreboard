@@ -1,7 +1,4 @@
-// Team Scoreboard SQLite tool (Node 22.13+). Never touches PostgreSQL; export from PostgreSQL with psql:
-//   SELECT json_agg(json_build_object('team_id', team_id, 'added_at',
-//       to_char(added_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) ORDER BY added_at, team_id)
-//   FROM public.favorites;
+// Team Scoreboard SQLite tool (Node 22.13+). favorites.json is an array of {team_id, added_at} (UTC ISO, milliseconds).
 // Commands:
 //   node deploy/sqlite-tool.mjs create <new.db> [favorites.json]   new WAL database with schema v1 and optional rows
 //   node deploy/sqlite-tool.mjs digest <file.db|favorites.json>     row count and SHA-256 of the ordered rows

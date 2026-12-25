@@ -3,22 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Pool } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PostgresFavorites, SqliteFavorites } from '../server/storage.js';
-
-const at = (version: unknown) =>
-    new PostgresFavorites({
-        query: async (sql: string) => ({ rows: sql.includes('solutiondeploy_schema') ? [{ version }] : [] }),
-    } as unknown as Pool);
-
-describe('PostgresFavorites.ready', () => {
-    it('accepts only the supported schema range', async () => {
-        await expect(at(1).ready()).resolves.toBeUndefined();
-        for (const version of [0, 2, '1', undefined])
-            await expect(at(version).ready()).rejects.toThrow(/schema version/);
-    });
-});
+import { SqliteFavorites } from '../server/storage.js';
 
 describe('SqliteFavorites', () => {
     const dirs: string[] = [];

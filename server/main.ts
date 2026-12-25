@@ -1,18 +1,15 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import pg from 'pg';
 import { createApp, dashboardSources } from './app.js';
 import { SportsProvider, maxDaysBack as resultDays } from './provider.js';
 import { FeedCache } from './feeds.js';
-import { PostgresFavorites, SqliteFavorites, type FavoritesStore } from './storage.js';
+import { SqliteFavorites } from './storage.js';
 import { GameAlerts, alertTeamIds, pushoverSender, readPushoverCredentials } from './alerts.js';
 
 const backend = process.env.STORAGE_BACKEND;
-if (backend === 'sqlite' ? !process.env.SQLITE_PATH : backend !== 'postgresql' || !process.env.DATABASE_URL) {
-    throw new Error(
-        'Set STORAGE_BACKEND=sqlite with SQLITE_PATH, or STORAGE_BACKEND=postgresql with DATABASE_URL. There is no file-storage fallback.'
-    );
+if (backend !== 'sqlite' || !process.env.SQLITE_PATH) {
+    throw new Error('Set STORAGE_BACKEND=sqlite and SQLITE_PATH. There is no file-storage fallback.');
 }
 const readOnly = process.env.READ_ONLY === 'true';
 const port = Number(process.env.PORT ?? '8801');
@@ -42,17 +39,8 @@ const csp = [
     // Site Dock embeds this app from both of its access paths.
     "frame-ancestors 'self' https://site-dock.headlonglabs.com https://jimbrownhome1.tail8ad282.ts.net:8790",
 ].join('; ');
-let pool: pg.Pool | undefined;
-let sqlite: SqliteFavorites | undefined;
-let store: FavoritesStore;
-if (backend === 'sqlite') {
-    // Fails startup unless the file exists, uses WAL and has a supported schema version.
-    store = sqlite = new SqliteFavorites(process.env.SQLITE_PATH!);
-} else {
-    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, max: 4 });
-    pool.on('error', (error) => console.error('Idle PostgreSQL connection error:', error.message));
-    store = new PostgresFavorites(pool);
-}
+// Fails startup unless the file exists, uses WAL and has a supported schema version.
+const store = new SqliteFavorites(process.env.SQLITE_PATH);
 const provider = new SportsProvider(fetch, Date.now, undefined, process.env.SCOREBOARD_CACHE_FILE || undefined);
 const feeds = new FeedCache();
 const app = createApp({
@@ -107,8 +95,7 @@ async function stop() {
     }, 15_000);
     deadline.unref();
     server.close(async () => {
-        await pool?.end();
-        sqlite?.close();
+        store.close();
         clearTimeout(deadline);
         process.exitCode = 0;
     });

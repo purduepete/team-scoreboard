@@ -101,7 +101,7 @@ npm ci
 npm run dev
 ```
 
-Vite serves the frontend at `http://127.0.0.1:5173`. It proxies `/api` to loopback port 8801. A separately started backend needs an initialized SQLite database (or the PostgreSQL rollback backend) and the runtime environment values described in `.env.example`. Create a local database with `node deploy/sqlite-tool.mjs create <file.db>`. Build before starting:
+Vite serves the frontend at `http://127.0.0.1:5173`. It proxies `/api` to loopback port 8801. A separately started backend needs an initialized SQLite database and the runtime environment values described in `.env.example`. Create a local database with `node deploy/sqlite-tool.mjs create <file.db>`. Build before starting:
 
 ```powershell
 npm run build
@@ -131,9 +131,9 @@ Production runs on the OVHcloud VPS `headlonglabs-vps` (Ubuntu, systemd) through
 - Secrets: `/etc/team-scoreboard/app.env` (`CALENDAR_TOKEN`) and `/etc/team-scoreboard/pushover.json`
 - Backups: daily checked copies pulled to jimbrownhome by `HeadlongLabsVps-Backup`
 
-Storage settings: `STORAGE_BACKEND=sqlite` with `SQLITE_PATH`. The store opens an existing file only, requires WAL and checks the schema version; each connection sets `busy_timeout=5000` and `synchronous=FULL`. `READ_ONLY=true` returns 503 for favorites writes while reads, refresh and the calendar keep working; use it while moving data. `STORAGE_BACKEND=postgresql` with `DATABASE_URL` remains for rollback until the PostgreSQL database is retired.
+Storage settings: `STORAGE_BACKEND=sqlite` with `SQLITE_PATH`. The store opens an existing file only, requires WAL and checks the schema version; each connection sets `busy_timeout=5000` and `synchronous=FULL`. `READ_ONLY=true` returns 503 for favorites writes while reads, refresh and the calendar keep working; use it while moving data. The PostgreSQL database it replaced was retired on 12/24/2026; its final dump is archived on jimbrownhome.
 
-`deploy/sqlite-tool.mjs` creates a database (`create <new.db> [favorites.json]`) and prints a row count and SHA-256 of the ordered favorites (`digest <file.db|favorites.json>`) to compare copies. The PostgreSQL export query is in the file header.
+`deploy/sqlite-tool.mjs` creates a database (`create <new.db> [favorites.json]`) and prints a row count and SHA-256 of the ordered favorites (`digest <file.db|favorites.json>`) to compare copies.
 
 The app listens only on loopback. Mutations require an allowed Origin and JSON content type and validate IDs against the catalog.
 
