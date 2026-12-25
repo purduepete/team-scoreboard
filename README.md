@@ -50,7 +50,7 @@ The server validates team IDs against ESPN's college directories. Directory requ
 
 ## Status
 
-Deployed on jimbrownhome1 through the solution-deploy framework: https://team-scoreboard.headlonglabs.com/ behind Cloudflare Access, with a Tailscale fallback on port 8801. Favorites live in the `team_scoreboard` PostgreSQL database. iPhone and iPad layout checked on device 10/24/2026.
+Deployed on the OVHcloud VPS `headlonglabs-vps`: https://team-scoreboard.headlonglabs.com/ behind Cloudflare Access, with a Tailscale fallback on port 8801. Favorites live in a SQLite database. iPhone and iPad layout checked on device 10/24/2026.
 
 ## Data and coverage
 
@@ -66,9 +66,9 @@ NFL, NBA and MLB come from each league's scoreboard (`/apis/site/v2/sports/{spor
 
 Purdue programs use the team schedule endpoint (`/teams/{id}/schedule`) and show live games, the last 3 results and the next 5 games. Live volleyball also uses the match scoreboard (`/scoreboard/{id}`) for sets won and current set points. Cards show the live points in away–home order when ESPN reports both sides, and expanded details show points by set. When the default schedule is empty the server retries once with `?seasontype=2`. ESPN answers HTTP 400 for some sports with no current season; that is treated as no games. Purdue feeds cover football, men's and women's basketball, volleyball, women's soccer (team 20519), baseball (189) and softball (601, under `baseball/college-softball`). Other Purdue programs link to their official schedule.
 
-The catalog lists all 92 pro teams. The 34 teams from the first release keep their original IDs because favorites are stored in PostgreSQL; new teams use `<league>-<espnId>`. Each team's `providerId` holds the ESPN `sport/league/teamId` path.
+The catalog lists all 92 pro teams. The 34 teams from the first release keep their original IDs because favorites store them; new teams use `<league>-<espnId>`. Each team's `providerId` holds the ESPN `sport/league/teamId` path.
 
-Caching is in process. Scoreboard pages with a live game or one starting within 30 minutes refetch every 30 seconds, today's page every 10 minutes and future pages every 30 minutes. Past days whose games are all final, postponed or canceled stay cached for 24 hours and are saved to `SCOREBOARD_CACHE_FILE` (on the host, `shared\data\scoreboard-cache.json`), so a restart or deploy doesn't refetch two weeks of finals. League feeds read those pages every 30 seconds while hot and every 60 seconds otherwise. Purdue feeds refresh every 30 seconds while hot and every 15 minutes otherwise. Opening or reloading the page shows cached scores, then requests `GET /api/dashboard?refresh=all`, which refetches every page and Purdue feed that can still change before answering; settled past days keep their scores. It is a GET so the read-only web-standard check passes. The Refresh button and last-updated time sit in the sticky header on every page. Refresh posts `/api/refresh` with `scope: live` and refetches only pages and feeds with a game in progress or starting within 30 minutes. Each scope forces at most one ESPN fetch per 30 seconds. Requests share a queue with 500 ms between calls, bounded timeouts and rate-limit backoff, so a cold load of every scoreboard takes about 40 seconds. Favorites remain in PostgreSQL. The browser polls every 20 seconds and pauses while hidden. When a poll finds a feed due, the server waits up to 5 seconds for that refetch so the same poll returns the new scores, so live scores show within about 30 to 40 seconds. The server also reads the dashboard feeds every 60 seconds with no page open, so caches stay warm and alerts fire on time.
+Caching is in process. Scoreboard pages with a live game or one starting within 30 minutes refetch every 30 seconds, today's page every 10 minutes and future pages every 30 minutes. Past days whose games are all final, postponed or canceled stay cached for 24 hours and are saved to `SCOREBOARD_CACHE_FILE` (on the VPS, `/var/lib/team-scoreboard/scoreboard-cache.json`), so a restart or deploy doesn't refetch two weeks of finals. League feeds read those pages every 30 seconds while hot and every 60 seconds otherwise. Purdue feeds refresh every 30 seconds while hot and every 15 minutes otherwise. Opening or reloading the page shows cached scores, then requests `GET /api/dashboard?refresh=all`, which refetches every page and Purdue feed that can still change before answering; settled past days keep their scores. It is a GET so the read-only web-standard check passes. The Refresh button and last-updated time sit in the sticky header on every page. Refresh posts `/api/refresh` with `scope: live` and refetches only pages and feeds with a game in progress or starting within 30 minutes. Each scope forces at most one ESPN fetch per 30 seconds. Requests share a queue with 500 ms between calls, bounded timeouts and rate-limit backoff, so a cold load of every scoreboard takes about 40 seconds. Favorites stay in the database. The browser polls every 20 seconds and pauses while hidden. When a poll finds a feed due, the server waits up to 5 seconds for that refetch so the same poll returns the new scores, so live scores show within about 30 to 40 seconds. The server also reads the dashboard feeds every 60 seconds with no page open, so caches stay warm and alerts fire on time.
 
 Full and Compact cards show the TV channel (ESPN `broadcasts`). Team records appear only in expanded details (`records` on scoreboards, `record` on Purdue schedules, and the team's current `recordSummary` on games still to play). Schedule feeds accept ESPN's `logos` arrays, and live schedule games load their event scoreboard for current scores and details. Rankings are not shown. NBA cards on a national network (an ESPN `national` market entry other than NBA TV, League Pass or NBCSN, for example ESPN, ABC, NBC or Peacock) get an accent corner in the top-right in every format.
 
@@ -94,21 +94,21 @@ Terms: [Disney terms of use section 2.B.x](https://disneytermsofuse.com/english/
 
 ## Development
 
-Use Node 22.12 or newer:
+Use Node 24 or newer:
 
 ```powershell
 npm ci
 npm run dev
 ```
 
-Vite serves the frontend at `http://127.0.0.1:5173`. It proxies `/api` to loopback port 8801. A separately started backend needs a reviewed, initialized PostgreSQL database and the protected runtime environment values described in `.env.example`. Build before starting:
+Vite serves the frontend at `http://127.0.0.1:5173`. It proxies `/api` to loopback port 8801. A separately started backend needs an initialized SQLite database (or the PostgreSQL rollback backend) and the runtime environment values described in `.env.example`. Create a local database with `node deploy/sqlite-tool.mjs create <file.db>`. Build before starting:
 
 ```powershell
 npm run build
 npm start
 ```
 
-The backend never creates or migrates a database at startup. Missing configuration fails startup; failed storage/schema checks fail readiness. There is no JSON/SQLite fallback. Tests use in-memory store doubles or HTTP fixture routes, with no real database writes.
+The backend never creates or migrates a database at startup. Missing configuration fails startup; failed storage/schema checks fail readiness. There is no JSON fallback. API tests use in-memory store doubles; SQLite store tests use temporary databases.
 
 ```powershell
 npm run format:check
@@ -123,24 +123,21 @@ Browser tests use installed Microsoft Edge. Test data is explicitly synthetic an
 
 ## Database and deployment
 
-Production runs on jimbrownhome1 through the solution-deploy controller:
+Production runs on the OVHcloud VPS `headlonglabs-vps` (Ubuntu, systemd) through the shared toolkit in solution-deploy `vps/` (entry `team-scoreboard` in `vps/apps.json`):
 
-- Hostname: `https://team-scoreboard.headlonglabs.com/`, behind Cloudflare Access with no write-API bypass
-- Tailscale: `https://jimbrownhome1.tail8ad282.ts.net:8801/`
-- Database: `team_scoreboard` on `jimbrownhome1:5432`, `public` schema, separate owner, migration and runtime roles
-- Startup task: `\HeadlongLabs\SolutionDeploy-team-scoreboard`, limited account at system startup
-- Manifest: `deploy\application.json`
+- Hostname: `https://team-scoreboard.headlonglabs.com/`, behind Cloudflare Access on the VPS tunnel. Only `/calendar/<token>.ics` skips Access; the app checks the token.
+- Tailscale: `https://headlonglabs-vps.tail8ad282.ts.net:8801/`
+- Database: SQLite at `/var/lib/team-scoreboard/team-scoreboard.db` (WAL), schema in `deploy/sqlite/`
+- Secrets: `/etc/team-scoreboard/app.env` (`CALENDAR_TOKEN`) and `/etc/team-scoreboard/pushover.json`
+- Backups: daily checked copies pulled to jimbrownhome by `HeadlongLabsVps-Backup`
+
+Storage settings: `STORAGE_BACKEND=sqlite` with `SQLITE_PATH`. The store opens an existing file only, requires WAL and checks the schema version; each connection sets `busy_timeout=5000` and `synchronous=FULL`. `READ_ONLY=true` returns 503 for favorites writes while reads, refresh and the calendar keep working; use it while moving data. `STORAGE_BACKEND=postgresql` with `DATABASE_URL` remains for rollback until the PostgreSQL database is retired.
+
+`deploy/sqlite-tool.mjs` creates a database (`create <new.db> [favorites.json]`) and prints a row count and SHA-256 of the ordered favorites (`digest <file.db|favorites.json>`) to compare copies. The PostgreSQL export query is in the file header.
 
 The app listens only on loopback. Mutations require an allowed Origin and JSON content type and validate IDs against the catalog.
 
-To release a new version, commit and push, then run from `C:\Files\Dev\main\solution-deploy`:
-
-```powershell
-.\Deploy.ps1 -Action Release -App team-scoreboard -Target jimbrownhome1 -Commit origin/main -ApproveRelease -ApprovalReason 'commit, push and deploy' -DatabaseChangesReviewed
-```
-
-A new file under `deploy\postgresql\` needs an independent review before release. Procedure details are in `solution-deploy\docs\Deployment.md`.
-
+To release a new version: `npm ci`, `npm run build`, `npm prune --omit=dev`, then pack `dist`, `dist-server`, `node_modules`, `deploy` and `package.json` with `tar -czf team-scoreboard-<commit>.tar.gz`, copy it to the VPS and run `sudo bash ~/vps/linux/bootstrap.sh release team-scoreboard <tarball>`. Solution Deploy's `Deploy.ps1` refuses this app.
 The theme defaults to Midnight and supports Light and live System preference. PWA appearance was checked on iPhone and iPad on 10/24/2026.
 
 The header shows the last refresh time, an icon-only refresh button, source status and an Appearance palette button. Appearance opens a square segmented theme pill. Refresh uses a centered circular loader while busy and respects reduced motion; source status remains available on both pages.

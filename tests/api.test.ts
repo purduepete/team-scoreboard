@@ -149,3 +149,33 @@ describe('API with in-memory test double (no database writes)', () => {
         expect(response.status).toBe(400);
     });
 });
+
+describe('read-only mode', () => {
+    it('refuses favorites writes and keeps reads and refresh working', async () => {
+        const readOnlyServer = createServer();
+        await new Promise<void>((resolve) => readOnlyServer.listen(0, '127.0.0.1', resolve));
+        const address = readOnlyServer.address();
+        if (!address || typeof address === 'string') throw new Error('Test server did not bind.');
+        const base = `http://127.0.0.1:${address.port}`;
+        readOnlyServer.on(
+            'request',
+            createApp({ store, feeds: new FeedCache(), sports, allowedOrigins: [base], readOnly: true })
+        );
+        const send = (path: string, method: string, body: unknown) =>
+            fetch(base + path, {
+                method,
+                headers: { Origin: base, 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+        try {
+            expect((await send('/api/favorites', 'POST', { teamId: '134946' })).status).toBe(503);
+            expect((await send('/api/favorites/134927', 'DELETE', {})).status).toBe(503);
+            expect(favorites).toEqual(defaultFavorites);
+            expect((await fetch(base + '/api/dashboard')).status).toBe(200);
+            expect((await fetch(base + '/api/health')).status).toBe(200);
+            expect((await send('/api/refresh', 'POST', { days: 1 })).status).toBe(204);
+        } finally {
+            await new Promise<void>((resolve) => readOnlyServer.close(() => resolve()));
+        }
+    });
+});

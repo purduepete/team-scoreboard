@@ -73,6 +73,8 @@ export function createApp(options: {
     contentSecurityPolicy?: string;
     calendar?: { token: string; origin: string };
     clock?: () => number;
+    // Set during data moves: favorites writes return 503; reads, refresh and the calendar keep working.
+    readOnly?: boolean;
 }) {
     const clock = options.clock ?? Date.now;
     const addedFeeds = new FeedCache(clock, undefined, 128);
@@ -111,6 +113,11 @@ export function createApp(options: {
         next();
     });
     app.use(express.json({ limit: '4kb' }));
+    if (options.readOnly)
+        app.use('/api/favorites', (req, res, next) => {
+            if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+            res.status(503).json({ error: 'Team Scoreboard is read-only while data moves. Please retry shortly.' });
+        });
     app.get('/api/team-search', async (req, res) => {
         const parsed = searchQuerySchema.safeParse(req.query);
         if (!parsed.success) {

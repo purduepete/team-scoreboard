@@ -5,12 +5,16 @@ import pg from 'pg';
 import { createApp, dashboardSources } from './app.js';
 import { SportsProvider, maxDaysBack as resultDays } from './provider.js';
 import { FeedCache } from './feeds.js';
-import { PostgresFavorites } from './storage.js';
+import { PostgresFavorites, SqliteFavorites, type FavoritesStore } from './storage.js';
 import { GameAlerts, alertTeamIds, pushoverSender, readPushoverCredentials } from './alerts.js';
 
-if (!process.env.DATABASE_URL || process.env.STORAGE_BACKEND !== 'postgresql') {
-    throw new Error('DATABASE_URL and STORAGE_BACKEND=postgresql are required. There is no file-storage fallback.');
+const backend = process.env.STORAGE_BACKEND;
+if (backend === 'sqlite' ? !process.env.SQLITE_PATH : backend !== 'postgresql' || !process.env.DATABASE_URL) {
+    throw new Error(
+        'Set STORAGE_BACKEND=sqlite with SQLITE_PATH, or STORAGE_BACKEND=postgresql with DATABASE_URL. There is no file-storage fallback.'
+    );
 }
+const readOnly = process.env.READ_ONLY === 'true';
 const port = Number(process.env.PORT ?? '8801');
 if (!Number.isInteger(port) || port < 1024 || port > 65535)
     throw new Error('PORT must be an integer from 1024 to 65535.');
@@ -38,10 +42,18 @@ const csp = [
     // Site Dock embeds this app from both of its access paths.
     "frame-ancestors 'self' https://site-dock.headlonglabs.com https://jimbrownhome1.tail8ad282.ts.net:8790",
 ].join('; ');
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, max: 4 });
-pool.on('error', (error) => console.error('Idle PostgreSQL connection error:', error.message));
+let pool: pg.Pool | undefined;
+let sqlite: SqliteFavorites | undefined;
+let store: FavoritesStore;
+if (backend === 'sqlite') {
+    // Fails startup unless the file exists, uses WAL and has a supported schema version.
+    store = sqlite = new SqliteFavorites(process.env.SQLITE_PATH!);
+} else {
+    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, max: 4 });
+    pool.on('error', (error) => console.error('Idle PostgreSQL connection error:', error.message));
+    store = new PostgresFavorites(pool);
+}
 const provider = new SportsProvider(fetch, Date.now, undefined, process.env.SCOREBOARD_CACHE_FILE || undefined);
-const store = new PostgresFavorites(pool);
 const feeds = new FeedCache();
 const app = createApp({
     store,
@@ -50,6 +62,7 @@ const app = createApp({
     allowedOrigins: origins,
     staticDirectory: resolve('dist'),
     contentSecurityPolicy: csp,
+    readOnly,
     ...(process.env.CALENDAR_TOKEN
         ? {
               calendar: {
@@ -64,7 +77,9 @@ const alerts = pushover ? new GameAlerts(pushoverSender(pushover.user, pushover.
 if (!alerts) console.warn('Game alerts are off: PUSHOVER_CREDENTIAL_FILE is not set.');
 if (!process.env.CALENDAR_TOKEN || process.env.CALENDAR_TOKEN.length < 32)
     console.warn('The calendar feed is off: CALENDAR_TOKEN is missing or shorter than 32 characters.');
-const server = app.listen(port, '127.0.0.1', () => console.info(`Team Scoreboard listening on loopback port ${port}`));
+const server = app.listen(port, '127.0.0.1', () =>
+    console.info(`Team Scoreboard listening on loopback port ${port} (${backend}${readOnly ? ', read-only' : ''})`)
+);
 // Keeps scores current with no page open, so favorite alerts fire on time. Each feed still follows
 // its own refresh timer; this only asks for the feeds a 14-day dashboard would show.
 const watcher = setInterval(() => {
@@ -92,7 +107,8 @@ async function stop() {
     }, 15_000);
     deadline.unref();
     server.close(async () => {
-        await pool.end();
+        await pool?.end();
+        sqlite?.close();
         clearTimeout(deadline);
         process.exitCode = 0;
     });
